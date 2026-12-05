@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CodeAudit IA</title>
+<meta name="description" content="Auditor de código con IA en 3 etapas: detecta si un código fue generado con IA, sus errores y sus malas prácticas de programación.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* CodeAudit IA: artículo del Laboratorio S12 (SI806, FIIS-UNI).
+   Mismo sistema visual que la herramienta: tinta, violeta = IA, rojo = errores, ámbar = malas prácticas. */
+:root{color-scheme:light dark;
+--bg:light-dark(#FFFFFF,#0F131A);--soft:light-dark(#F5F6F9,#161B25);--card:light-dark(#FFFFFF,#181E29);--ink:light-dark(#1B2230,#E8ECF3);--muted:light-dark(#5B6577,#9AA4B6);--line:light-dark(#E1E5EC,#2A3242);
+--violet:light-dark(#6D3FE0,#A991FF);--vt:light-dark(#EFEAFD,#251D3C);--red:light-dark(#C8323A,#FF8A8E);--rt:light-dark(#FCECEC,#3A1C20);
+--amber:light-dark(#A35800,#F2B45A);--at:light-dark(#FDF1E1,#3A2A12);--green:light-dark(#128A6B,#4ADE9A);--gt:light-dark(#E4F4EE,#123329);--code:#1B2230;--codeink:#E6EAF2}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--violet)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 max(4vw,16px)}
+nav{border-bottom:1px solid var(--line);background:var(--bg)}
+nav .wrap{display:flex;gap:18px;align-items:center;overflow-x:auto;padding-block:12px;white-space:nowrap}
+nav a{text-decoration:none;color:var(--muted);font-size:15px;flex:none}nav a:hover{color:var(--ink)}
+nav strong{font-weight:700;margin-right:6px;flex:none}
+@media(min-width:900px){nav{position:sticky;top:0;z-index:5}}
+.hero{background:var(--code);color:#fff}
+.hero .wrap{padding-block:clamp(40px,7vw,84px);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
+@media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+.hero h1{font-size:clamp(38px,6vw,60px);line-height:1.02;margin:0 0 14px;letter-spacing:-.02em}
+.hero p{color:#C9D1E0;margin:0 0 22px;max-width:46ch;font-size:18px}
+.cta{display:flex;flex-wrap:wrap;gap:10px}
+.btn{display:inline-flex;align-items:center;min-height:46px;padding:0 20px;border-radius:10px;font-weight:600;text-decoration:none;font-size:16px}
+.btn.p{background:#fff;color:#1B2230}.btn.s{border:1px solid #4A5468;color:#fff}
+.btn.p:hover{background:#E8ECF3}.btn.s:hover{border-color:#9AA6BA}
+.qs{display:grid;gap:10px}
+.q{display:flex;gap:14px;align-items:center;background:#232B3A;border-radius:12px;padding:14px 16px}
+.q i{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;font-style:normal;font-weight:700;color:#fff}
+.q b{display:block;font-size:17px}.q span{color:#9AA6BA;font-size:14px}
+section.sec{padding-block:clamp(40px,6vw,72px);border-bottom:1px solid var(--line)}
+section.alt{background:var(--soft)}
+h2{font-size:clamp(28px,3.4vw,38px);line-height:1.1;margin:0 0 12px;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:19px;margin:0 0 6px}
+.lead{color:var(--muted);max-width:68ch;margin:0 0 26px}
+p{max-width:70ch}
+.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;counter-reset:s}
+@media(max-width:860px){.flow{grid-template-columns:minmax(0,1fr)}}
+.step{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.step small{display:block;font-size:13px;color:var(--muted);font-weight:600;margin-bottom:4px}
+.step p{margin:0;font-size:15px;color:var(--muted)}
+.step.v{background:var(--vt);border-color:transparent}.step.v small{color:var(--violet)}
+.step.r{background:var(--rt);border-color:transparent}.step.r small{color:var(--red)}
+.step.a{background:var(--at);border-color:transparent}.step.a small{color:var(--amber)}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+.box ol,.box ul{margin:8px 0 0;padding-left:20px;font-size:15px}.box li{margin-bottom:6px}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;margin-bottom:10px}
+.tg{background:var(--gt);color:var(--green)}.tv{background:var(--vt);color:var(--violet)}.tn{background:var(--soft);color:var(--muted);border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:15px;background:var(--card);border-radius:12px;overflow:hidden}
+th{text-align:left;font-size:13px;color:var(--muted);font-weight:600;padding:10px 12px;border-bottom:1px solid var(--line)}
+td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n{white-space:nowrap;font-weight:600}
+.ok{color:var(--green);font-weight:700}
+pre{white-space:pre-wrap;background:var(--code);color:var(--codeink);border-radius:12px;padding:16px 18px;font:13px/1.55 'JetBrains Mono',monospace;overflow-x:auto;margin:0}
+code{font-family:'JetBrains Mono',monospace;font-size:.88em;overflow-wrap:anywhere}
+p code,li code,td code{background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.copyrow{display:flex;justify-content:space-between;align-items:center;margin:18px 0 8px;gap:10px}
+.copyrow button{font:inherit;font-size:14px;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;cursor:pointer}
+.dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media(max-width:860px){.dl{grid-template-columns:minmax(0,1fr)}}
+.dl a.box{text-decoration:none;color:var(--ink);display:block}.dl a.box:hover{border-color:var(--violet)}
+.dl b{display:block;font-size:17px;margin-bottom:4px}.dl span{color:var(--muted);font-size:15px}
+.warn{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:860px){.warn{grid-template-columns:minmax(0,1fr)}}
+footer{color:var(--muted);font-size:14px;padding-block:28px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted);font-size:12px}.stack td:empty{display:none}}
+:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<nav><div class="wrap"><strong>CodeAudit IA</strong><a href="#que-es">Qué es</a><a href="#como-funciona">Cómo funciona</a><a href="#como-usarlo">Cómo usarlo</a><a href="#resultados">Resultados</a><a href="#prompt">Prompt</a><a href="#descargas">Descargas</a><a href="#limitaciones">Limitaciones</a></div></nav>
+
+<header class="hero"><div class="wrap">
+  <div>
+    <h1>CodeAudit IA</h1>
+    <p>Un auditor de código que usa la propia IA, guiada por un prompt en 3 etapas, para revisar código fuente antes de entregarlo.</p>
+    <div class="cta"><a class="btn p" href="auditor.html">Abrir el auditor</a><a class="btn s" href="#como-usarlo">Cómo usarlo</a></div>
+  </div>
+  <div class="qs">
+    <div class="q"><i style="background:#6D3FE0">1</i><div><b>¿Lo generó una IA?</b><span>Probabilidad con evidencias por línea</span></div></div>
+    <div class="q"><i style="background:#D93A3F">2</i><div><b>¿Qué errores tiene?</b><span>Qué falla, cómo se dispara y cómo corregirlo</span></div></div>
+    <div class="q"><i style="background:#C26A00">3</i><div><b>¿Qué malas prácticas tiene?</b><span>Categoría y buena práctica que la reemplaza</span></div></div>
+  </div>
+</div></header>
+
+<main>
+<section class="sec" id="que-es"><div class="wrap">
+  <h2>El código de IA funciona, pero no siempre es de calidad</h2>
+  <p class="lead">La IA generativa redujo el tiempo de entrega de meses a semanas, y el producto que genera compila, corre y se ve bien. Por dentro, en cambio, puede traer código basura, errores ocultos y una huella que delata que fue generado.</p>
+  <p>Este trabajo responde al Laboratorio S12 del curso SI806 Desarrollo Adaptativo e Integrado del Software: construir una solución práctica que, dado el código fuente de un programa, identifique <b>si fue generado con IA</b>, <b>sus errores</b> y <b>sus malas prácticas de programación</b>. La solución es un prompt estructurado en 3 etapas, empaquetado en una página web que cualquiera puede usar con su propia clave de IA.</p>
+  <p>Una idea guía todo el trabajo: una buena práctica no consiste solo en encontrar errores, sino en <b>detectar una mala práctica y reemplazarla por una buena</b>.</p>
+</div></section>
+
+<section class="sec alt" id="como-funciona"><div class="wrap">
+  <h2>Cómo funciona</h2>
+  <p class="lead">El usuario pega el código y la página numera las líneas para que el modelo cite la línea exacta. Luego envía el prompt con el código, recibe un JSON con las 3 etapas, lo valida y dibuja el informe.</p>
+  <div class="flow">
+    <div class="step"><small>Entrada</small><h3>Código fuente</h3><p>Java, C#, C++, Python, JavaScript…</p></div>
+    <div class="step v"><small>Etapa 1</small><h3>¿Generado con IA?</h3><p>Compara señales de IA con señales humanas. Da Baja, Media o Alta.</p></div>
+    <div class="step r"><small>Etapa 2</small><h3>Errores</h3><p>Lo que falla o puede fallar al ejecutar, con el escenario que lo dispara.</p></div>
+    <div class="step a"><small>Etapa 3</small><h3>Malas prácticas</h3><p>Checklist del curso: excepciones, formato, comentarios, código basura…</p></div>
+    <div class="step"><small>Salida</small><h3>Informe</h3><p>Medidor de IA, dos tablas y un veredicto.</p></div>
+  </div>
+  <div class="cols" style="margin-top:24px">
+    <div class="box"><h3>Señales de IA</h3><ul><li>Nombres genéricos y todo en inglés</li><li>Comentarios que narran lo obvio</li><li>Documentación formal en código trivial</li><li><code>try/catch</code> genérico «por si acaso»</li><li>Estructura uniforme, «de manual»</li></ul></div>
+    <div class="box"><h3>Señales humanas</h3><ul><li>TODO o comentarios informales</li><li>Estilos mezclados entre partes</li><li>Código legado o comentado</li><li>Atajos e inconsistencias de formato</li><li>Idioma mixto («spanglish»)</li></ul></div>
+    <div class="box"><h3>Error vs. mala práctica</h3><ul><li><b>Error:</b> falla o puede fallar al ejecutar (nulos, desbordes, retornos ignorados).</li><li><b>Mala práctica:</b> funciona, pero encarece las pruebas y el mantenimiento (catch vacío, if sin llaves, código no usado).</li></ul></div>
+  </div>
+</div></section>
+
+<section class="sec" id="como-usarlo"><div class="wrap">
+  <h2>Cómo usarlo</h2>
+  <p class="lead">Hay tres caminos. En todos, tu clave y tu código van directo de tu navegador al proveedor: este sitio no tiene servidor y no guarda nada.</p>
+  <div class="cols">
+    <div class="box"><span class="tag tg">Recomendado · gratis</span><h3>Con una clave de Gemini</h3><ol><li>Entra a <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> con tu cuenta de Google.</li><li>Presiona <b>Create API key</b> y cópiala (empieza con <code>AQ.</code> o <code>AIza</code>).</li><li>Abre el <a href="auditor.html">auditor</a>, pega la clave, elige un ejemplo y presiona <b>Auditar</b>.</li></ol></div>
+    <div class="box"><span class="tag tv">Si ya tienes una</span><h3>Con una clave de Claude</h3><ol><li>Crea una clave en la consola de Anthropic (empieza con <code>sk-ant-</code>).</li><li>Pégala en el auditor; el proveedor se detecta solo.</li><li>Presiona <b>Auditar</b>. Esta opción tiene costo por uso.</li></ol></div>
+    <div class="box"><span class="tag tn">Sin clave</span><h3>Plan B: copiar el prompt</h3><ol><li>En el auditor, pega tu código.</li><li>Presiona <b>Copiar prompt + código</b>.</li><li>Pégalo en ChatGPT, Gemini o Claude, en un chat nuevo.</li></ol></div>
+  </div>
+  <p style="margin-top:20px">En el auditor, los botones de línea del informe (por ejemplo <code>L21</code>) llevan a esa línea del código. La casilla «Recordar la clave» solo la guarda mientras la pestaña esté abierta, y «Olvidar clave» la borra al instante.</p>
+</div></section>
+
+<section class="sec alt" id="resultados"><div class="wrap">
+  <h2>Resultados de las pruebas</h2>
+  <p class="lead">Se probó con los Casos 1 a 5 de la presentación del curso, que son fragmentos reales del JDK escritos por personas y sirven de control para la etapa 1, y con el caso práctico «Suma con límite» en su versión original y en una versión generada con IA.</p>
+  <table class="stack"><thead><tr><th>Caso</th><th>¿IA?</th><th>Error detectado</th><th>Mala práctica detectada</th></tr></thead><tbody>
+    <tr><td class="n">1</td><td class="ok">Baja</td><td>NullPointer: <code>expectedMemberName</code> sigue en null si falla el <code>try</code></td><td>Dos <code>catch</code> vacíos que ocultan el error real</td></tr>
+    <tr><td class="n">2</td><td class="ok">Baja</td><td>NullPointer: usa <code>element</code> aunque el <code>if</code> detectó que es null</td><td><code>if</code> con solo <code>//complain</code></td></tr>
+    <tr><td class="n">3</td><td class="ok">Baja</td><td>NullPointer: <code>result</code> queda null si <code>_method</code> no coincide</td><td><code>if / else if</code> sin llaves y sin <code>else</code> final</td></tr>
+    <tr><td class="n">4</td><td class="ok">Baja</td><td>NullPointer en <code>default</code> en vez de <code>IllegalArgumentException</code></td><td>Mensaje de error construido con una variable nula</td></tr>
+    <tr><td class="n">5</td><td class="ok">Baja</td><td><code>replace()</code> se descarta: <code>userdir</code> no cambia</td><td>Ignorar el retorno de un <code>String</code> inmutable</td></tr>
+    <tr><td class="n">Suma (IA)</td><td style="color:var(--violet);font-weight:700">Alta</td><td>Desborde de <code>int</code> que el <code>catch</code> no atrapa; devolver 0 oculta la falla</td><td><code>try/catch</code> inútil; <code>if/else</code> en lugar de <code>Math.Clamp</code></td></tr>
+  </tbody></table>
+  <p style="margin-top:16px"><b>Balance:</b> se detectaron los 5 errores y las 5 malas prácticas de la presentación, y se clasificó bien la autoría de los 6 códigos de autoría conocida. Además apareció un hallazgo extra: el desborde en «Suma con límite», que la presentación no señalaba. Las respuestas de un modelo pueden variar entre ejecuciones; los hallazgos centrales se mantienen.</p>
+</div></section>
+
+<section class="sec" id="prompt"><div class="wrap">
+  <h2>El prompt</h2>
+  <p class="lead">Es el corazón de la solución. El auditor lo envía junto con el código numerado y pide la respuesta en JSON para poder dibujar las tablas.</p>
+  <div class="copyrow"><span class="lead" style="margin:0;font-size:15px">Versión para usar en cualquier chat de IA</span><button type="button" id="cp">Copiar</button></div>
+<pre id="ptxt">Actúa como auditor senior de calidad de código. Analiza el código que pego al final en 3 etapas, sin omitir ninguna.
+
+ETAPA 1 – ¿Generado con IA?
+Señales de IA: identificadores genéricos en inglés, comentarios que narran lo obvio, documentación formal en código trivial, try/catch genérico «por si acaso», estructura uniforme de manual.
+Señales humanas: TODO o comentarios informales, estilos mezclados, código comentado o legado, atajos, idioma mixto.
+Responde: probabilidad (Baja/Media/Alta) y 3–5 evidencias con número de línea. Es un indicio, no una prueba.
+
+ETAPA 2 – Errores
+Lista lo que falla o puede fallar al ejecutar: NullPointer, variables sin inicializar, retornos incorrectos, código inalcanzable, desbordes, recursos sin cerrar, valores de retorno ignorados.
+Por cada uno: línea, escenario que lo dispara, severidad (Alta/Media/Baja) y corrección.
+
+ETAPA 3 – Malas prácticas
+Revisa: excepciones (catch vacío o genérico), nulos, formato (if/for/while sin {}), comentarios (innecesarios, desfasados, código comentado), decisiones de diseño (if/else innecesarios, comparar booleanos, reasignaciones), recursos y BD, seguridad (atributos public, parámetros sin copiar), logging, acoplamiento y código basura (no usado, redundante, funciones que no aportan).
+Por cada una: línea, categoría, por qué es mala práctica y la buena práctica que la reemplaza.
+
+SALIDA
+Tres tablas (una por etapa) y un veredicto final de 3 líneas. Si no hay hallazgos en una etapa, dilo; no inventes.
+
+CÓDIGO:
+&lt;pega aquí el código&gt;</pre>
+</div></section>
+
+<section class="sec alt" id="descargas"><div class="wrap">
+  <h2>Descargas</h2>
+  <p class="lead">El código completo también está en el repositorio de GitHub de este sitio.</p>
+  <div class="dl">
+    <a class="box" href="auditor.html" download="CodeAudit_IA_auditor.html"><b>Auditor (HTML)</b><span>Un solo archivo con todo el código de la herramienta. No incluye ninguna clave.</span></a>
+    <a class="box" href="CodeAudit_IA.pdf" download><b>Exposición (PDF)</b><span>Las diapositivas y el anexo con los códigos de prueba.</span></a>
+    <a class="box" href="auditor.html"><b>Usar en línea</b><span>Abre el auditor en el navegador, sin descargar nada.</span></a>
+  </div>
+</div></section>
+
+<section class="sec" id="limitaciones"><div class="wrap">
+  <h2>Limitaciones</h2>
+  <div class="warn">
+    <div class="box"><h3>La detección de IA es un indicio</h3><p style="margin:0;font-size:15px">Un código «humanizado» (nombres en español, sin comentarios, estilos mezclados) puede pasar como humano. Por eso se reporta como probabilidad y se complementa con revisión humana.</p></div>
+    <div class="box"><h3>No reemplaza a las herramientas de QA</h3><p style="margin:0;font-size:15px">Funciona mejor junto con analizadores estáticos como SonarQube o Checkmarx, que dan resultados reproducibles.</p></div>
+    <div class="box"><h3>Privacidad</h3><p style="margin:0;font-size:15px">El nivel gratuito de Gemini puede usar lo que envías para mejorar sus productos. No pegues código confidencial de una empresa.</p></div>
+    <div class="box"><h3>Tamaño y variación</h3><p style="margin:0;font-size:15px">Está pensado para fragmentos de hasta unas 300 líneas. Las respuestas pueden variar entre ejecuciones; los hallazgos importantes suelen repetirse.</p></div>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap">CodeAudit IA · Laboratorio S12 · SI806 Desarrollo Adaptativo e Integrado del Software · Mg. Carlos Janjachi · FIIS – UNI · Aaron Machaca Pampa</div></footer>
+
+<script>
+{
+const b=document.getElementById("cp");
+b.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(document.getElementById("ptxt").textContent);b.textContent="Copiado";}catch{b.textContent="Selecciona y copia";}setTimeout(()=>b.textContent="Copiar",2500);});
+}
+</script>
+</body>
+</html>
